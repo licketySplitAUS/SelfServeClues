@@ -140,6 +140,16 @@ export default function App({ publishedPuzzle, onRefresh, statistics, sidebarExt
   const [centeringOff, setCenteringOff] = useState(() => {
     try { return readClueCenteringOff(document.cookie); } catch { return false; }
   });
+  const [celebrationAudioOff, setCelebrationAudioOff] = useState(() => {
+    try { return /(?:^|;\s*)lickety_celebration_audio_off=1(?:;|$)/.test(document.cookie); } catch { return false; }
+  });
+  const embeddedInExpert = /Electron\/|BabbleExpert/i.test(navigator.userAgent);
+  function changeCelebrationAudioOff(off: boolean) {
+    setCelebrationAudioOff(off);
+    const domain = /(?:^|\.)r46\.me$/i.test(location.hostname) ? '; Domain=r46.me' : '';
+    const secure = location.protocol === 'https:' ? '; Secure' : '';
+    try { document.cookie = `lickety_celebration_audio_off=${off ? '1' : '0'}; Max-Age=31536000; Path=/; SameSite=Lax${domain}${secure}`; } catch { /* Current page still observes the checkbox. */ }
+  }
   const [found, setFound] = useState<string[]>([]);
   const [status, setStatus] = useState("Checking saved word list…");
   const [puzzle, setPuzzle] = useState<string | null>(null);
@@ -635,6 +645,7 @@ export default function App({ publishedPuzzle, onRefresh, statistics, sidebarExt
           )}
 
           {clues.length > 0 && <div className="centering-preference"><label><input id="clue-centering-off" type="checkbox" checked={centeringOff} onChange={event => changeCenteringOff(event.target.checked)} /> Turn off clue centering</label></div>}
+          {!embeddedInExpert && <div className="centering-preference"><label><input id="celebration-audio-off" type="checkbox" checked={celebrationAudioOff} onChange={event => changeCelebrationAudioOff(event.target.checked)} /> Turn off Audio for Celebrations</label></div>}
 
           <form name="bulk" id="BulkAdd" className="bulk" onSubmit={(event) => { event.preventDefault(); addBulkWords(); }}>
             <h3>Bulk Add <small>(one per line)</small></h3>

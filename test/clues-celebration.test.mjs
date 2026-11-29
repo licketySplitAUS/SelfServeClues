@@ -44,6 +44,26 @@ function fixture({ electron = false, reduced = false, storage = new Map(), print
 }
 const complete = { puzzleKey: 'published:8618:ABCDEFGHIJKLMNOPQRSTUVWXY', total: 3, found: 3 };
 
+test('the bottom-of-list audio preference applies to completion and replay', () => {
+  const f = fixture(), starts = [];
+  const checkbox = f.win.document.createElement('input');
+  checkbox.id = 'celebration-audio-off';
+  checkbox.checked = true;
+  f.win.document.body.appendChild(checkbox);
+  const controller = installCluesCelebration(f.win, (_canvas, options) => {
+    starts.push(options.sound);
+    return { destroy() {} };
+  });
+  controller.progress(complete);
+  const panel = f.nodes.find(node => node.attributes.role === 'status');
+  assert.ok(panel.children.some(node => node.textContent === 'Enable sound'));
+  panel.children.find(node => node.textContent === 'Play again').click();
+  checkbox.checked = false;
+  controller.progress({ ...complete, puzzleKey: 'next-puzzle' });
+  assert.deepEqual(starts, [false, false, true]);
+  controller.stop();
+});
+
 test('normal completion replays the selected show and words without a chooser or an extra completion report', () => {
   const f = fixture(), shows = [], reports = [];
   let words = ['alpha']; f.win.GetCelebrationWords = () => words;

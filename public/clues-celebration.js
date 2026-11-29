@@ -1255,13 +1255,13 @@ function installCluesCelebration(win, fireworks = (canvas, options) => createBab
     canvas.setAttribute('aria-hidden', 'true');
     canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2147483640;pointer-events:none;background:transparent';
     doc.body.appendChild(canvas);
-    try { show = fireworks(canvas, { transparent: true, sound: true, reducedMotion: false, clickReplay: false,
+    let soundOn = doc.getElementById('celebration-audio-off')?.checked !== true;
+    try { show = fireworks(canvas, { transparent: true, sound: soundOn, reducedMotion: false, clickReplay: false,
       effect: playback.effect, seed: playback.seed, words: playback.words,
       onStart: detail => { playback.effect = detail.effect || playback.effect; playback.seed = detail.seed; animation = detail.animation || detail.effect; }
     }); } catch { canvas.remove(); animation = 'message'; }
-    const sound = doc.createElement('button'); sound.type = 'button'; sound.textContent = 'Mute';
+    const sound = doc.createElement('button'); sound.type = 'button'; sound.textContent = soundOn ? 'Mute' : 'Enable sound';
     sound.style.cssText = close.style.cssText;
-    let soundOn = true;
     sound.addEventListener('click', () => { soundOn = !soundOn; show?.setSoundEnabled?.(soundOn); sound.textContent = soundOn ? 'Mute' : 'Enable sound'; });
     notice.append(sound);
     // If an Expert overlay ever appears after ours starts, hand over immediately.
