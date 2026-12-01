@@ -94,6 +94,32 @@ export function differences(words, official) {
   return { total: words.length - official.total, lengths: compare(lengths, word => String(word.length)),
     starts: compare(official.starts, word => word[0]), prefixes: compare(official.prefixes, word => word.slice(0, 2)) };
 }
+
+export async function checkBabbleLogin(client = babbleClient()) {
+  let html;
+  try {
+    html = await client.login();
+  } catch (error) {
+    const message = [
+      'BABBLE_USERNAME and BABBLE_PASSWORD must be configured.',
+      'Babble login failed. Check the configured credentials.',
+    ].includes(error.message) ? error.message : 'Could not complete the PlayBabble login check. Try again shortly.';
+    return { outcome: 'login-failed', message };
+  }
+  let puzzle;
+  try {
+    const grid = parseGrid(html);
+    puzzle = grid.puzzle;
+    const { total, lengths } = readOfficial(html, grid);
+    const byLength = Object.entries(lengths).map(([length, count]) => `${length} letters: ${count}`).join(', ');
+    return { outcome: 'login-ok', puzzle, total, lengths, message: `PlayBabble login worked. Puzzle #${puzzle} reports ${total} words (${byLength}).` };
+  } catch (error) {
+    const detail = error.message === 'Babble statistics were inconsistent.'
+      ? 'PlayBabble’s displayed total and its word-size totals disagree.'
+      : 'PlayBabble’s word totals could not be read.';
+    return { outcome: 'login-ok', puzzle, message: `PlayBabble login worked. ${detail}` };
+  }
+}
 export const countsMatch = diff => diff.total === 0 && ['lengths', 'starts', 'prefixes'].every(key => !Object.keys(diff[key]).length);
 
 export async function validateSolution(grid, words, { client = babbleClient(), budgetMs = 14000, previous } = {}) {

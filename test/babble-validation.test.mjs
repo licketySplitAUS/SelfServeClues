@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readOfficial, validateSolution, babbleClient } from '../netlify/lib/history/babble.mjs';
+import { readOfficial, validateSolution, babbleClient, checkBabbleLogin } from '../netlify/lib/history/babble.mjs';
 
 const grid = { puzzle: 8616, date: '2026-10-20', letters: 'A'.repeat(25) };
 const page = (done = 0) => `<a href="/8616/10/20/2026#chat_log">chat</a>${'<img src="/images/a.gif">'.repeat(25)}<div id="tile_stats">1 words total</div><span id="stats_word_4">${done}</span>/<span id="stats_word_total_4">1</span><div id="a1">A <span id="stats_a1">${done}</span>/<span id="stats_total_a1">1</span></div>`;
@@ -8,6 +8,16 @@ test('official totals stay fixed as accepted words change progress', () => {
   assert.deepEqual(readOfficial(page(0), grid), readOfficial(page(1), grid));
   assert.deepEqual(readOfficial(page(), grid), { total: 1, lengths: { 4: 1 }, starts: { a: 1 }, prefixes: {} });
   assert.throws(() => readOfficial(page(), { ...grid, puzzle: 8617 }), /changed/);
+});
+test('login check reports fixed totals, distinguishes inconsistent stats, and hides unexpected errors', async () => {
+  const ok = await checkBabbleLogin({ login: async () => page(1) });
+  assert.deepEqual([ok.outcome, ok.puzzle, ok.total, ok.lengths], ['login-ok', 8616, 1, { 4: 1 }]);
+  const doubled = await checkBabbleLogin({ login: async () => page().replace('1 words total', '2 words total') });
+  assert.equal(doubled.outcome, 'login-ok');
+  assert.match(doubled.message, /totals disagree/);
+  const failed = await checkBabbleLogin({ login: async () => { throw new Error('private response'); } });
+  assert.equal(failed.outcome, 'login-failed');
+  assert.doesNotMatch(failed.message, /private response/);
 });
 test('matching totals do not submit any words', async () => {
   const result = await validateSolution(grid, [{ word: 'aaaa' }], { client: { login: async () => page(), submit: () => assert.fail('No submission necessary') } });

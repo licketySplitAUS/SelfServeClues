@@ -3,6 +3,7 @@ import { gzipSync } from 'node:zlib';
 import { notifyFlip } from '../lib/history/notifications.mjs';
 import { scheduleStartMinute, puzzleNoticeDetails } from '../lib/history/schedule.mjs';
 import { blobRepository } from '../lib/history/repository.mjs';
+import { checkBabbleLogin } from '../lib/history/babble.mjs';
 
 export default async (request, context) => {
   const headers = { 'cache-control': 'no-store' };
@@ -11,7 +12,12 @@ export default async (request, context) => {
   try {
     const text = await request.text();
     if (text.length > 4096) return Response.json({ error: 'Request too large' }, { status: 413, headers });
-    const body = JSON.parse(text), worker = await service(context);
+    const body = JSON.parse(text);
+    if (body.action === 'test-babble-login') {
+      if (context?.deploy?.context !== 'production') return Response.json({ error: 'Test the production PlayBabble login from the live admin page.' }, { status: 403, headers });
+      return Response.json(await checkBabbleLogin(), { headers });
+    }
+    const worker = await service(context);
     let result;
     if (body.action === 'migrate-legacy') result = await blobRepository(context).migrateFromDeploy(body.deployID);
     else if (body.action === 'check') result = await worker.check({ accept: body.accept === true });
