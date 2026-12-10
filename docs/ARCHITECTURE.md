@@ -97,7 +97,7 @@ sequenceDiagram
     end
     Solver->>Store: Create immutable puzzle, state and snapshot
     Solver->>Store: Conditional update of control pointer
-    Job->>Notice: Validation report with bad words hidden as spoilers
+    Job->>Notice: Validation report with excluded words shown directly
     opt Chat enabled and validation matched or corrected
         Notice->>PB: Saved daily random message (once per puzzle)
     end

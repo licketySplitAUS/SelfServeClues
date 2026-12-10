@@ -179,13 +179,13 @@ test('flip deadline alerts once the hour ends without fetching upstream or disca
   assert.equal(reads, 1); assert.equal(checks, 0);
 });
 
-test('flip notices deduplicate events, avoid spoilers/mentions, and retry failed delivery without blocking publication', async () => {
+test('flip notices show excluded words, suppress mentions, and retry failed delivery without duplicating events', async () => {
   const { sendFlipNotice } = await import('../netlify/lib/history/notifications.mjs');
   const claims = new Set(), sent = [];
   const repo = { claimNotification: async key => { if (claims.has(key)) return false; claims.add(key); return true; }, releaseNotification: async key => claims.delete(key) };
   let fail = false;
-  const options = { repo, webhook: 'https://example.invalid/private-flip-webhook', fetchImpl: async (url, request) => { sent.push(JSON.parse(request.body)); return new Response(null, { status: fail ? 503 : 204 }); } };
-  const details = { date: '2026-07-01', puzzle: 42, words: 197, score: 2400, ignored: 'must-not-be-sent' };
+  const options = { repo, webhook: 'https://example.invalid/private-flip-webhook', chatEnabled: false, readCount: async () => 123, fetchImpl: async (url, request) => { sent.push(JSON.parse(request.body)); return new Response(null, { status: fail ? 503 : 204 }); } };
+  const details = { date: '2026-07-01', puzzle: 42, words: 197, score: 2400, validation: { status: 'corrected', message: 'Verified', excluded: ['aaab', 'aaac'] }, ignored: 'must-not-be-sent' };
   assert.equal((await sendFlipNotice('watching', details, options)).outcome, 'sent');
   assert.equal((await sendFlipNotice('watching', details, options)).outcome, 'already-sent');
   fail = true;
@@ -195,6 +195,7 @@ test('flip notices deduplicate events, avoid spoilers/mentions, and retry failed
   assert.equal((await sendFlipNotice('published', details, options)).outcome, 'already-sent');
   assert.equal(sent.length, 3); assert.deepEqual(sent[2].allowed_mentions, { parse: [] });
   assert.match(sent[2].embeds[0].description, /197 words.*2400 points/);
+  assert.equal(sent[2].embeds[0].fields.find(row => row.name === 'Bad words found and excluded').value, 'aaab, aaac');
   assert.doesNotMatch(JSON.stringify(sent), /private-flip-webhook|must-not-be-sent/);
   assert.equal((await sendFlipNotice('test', details, { ...options, webhook: undefined })).outcome, 'not-configured');
 });

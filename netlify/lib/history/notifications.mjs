@@ -54,7 +54,7 @@ export async function sendFlipNotice(event, details, { repo, webhook, fetchImpl 
   if (event === 'published') {
     const validation = details.validation;
     fields.push({ name: 'PlayBabble validation', value: validation ? `${['matched', 'corrected'].includes(validation.status) ? '✓' : '⚠'} ${validation.message}`.slice(0, 1024) : 'Not yet checked against a logged-in Babble session.' });
-    if (excluded.length) fields.push({ name: 'Bad words found and excluded', value: excluded.map(word => `||${word}||`).join(', ').slice(0, 1024) });
+    if (excluded.length) fields.push({ name: 'Bad words found and excluded', value: excluded.join(', ').slice(0, 1024) });
     if (validation?.differences && validation.status === 'mismatch') fields.push({ name: 'Discrepancy (our clues minus Babble)', value: JSON.stringify(validation.differences).slice(0, 1024) });
     fields.push({ name: 'Babble chat', value: chatOutcome === 'sent' ? `Sent: ${sentChatMessage}` : chatOutcome === 'disabled' ? 'Announcement disabled.' : chatOutcome });
   }
